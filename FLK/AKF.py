@@ -2,6 +2,8 @@ from typing import List
 import numpy as np
 
 class FakeModel():
+    """Stand-in for the RNN: AKF only reads the last skeleton (raw[-1]), so the history is not kept
+    (it used to grow by one skeleton per frame for the whole run)."""
     raw: List[int]
     def __init__(self) -> None:
         self.raw = []
@@ -10,7 +12,7 @@ class FakeModel():
         self.raw = []
     
     def append(self, x):
-        self.raw.append(x)
+        self.raw = [x]
     
     def __len__(self):
         return len(self.raw)

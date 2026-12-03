@@ -8,22 +8,32 @@ class Node():
 
 
 class Link():
+    """Bone length = mean of all the measured lengths, fixed once more than 5 samples have std < 5 cm.
+    Mean and std are running (Welford), so memory and time per frame stay constant; `lengths` only keeps
+    the last sample (read by BCA.correct). NaN samples (missing joints) are skipped: with np.mean/np.std over
+    all lengths a single one made the length NaN and disabled the constraint on that bone for good."""
     def __init__(self,name,from_kp,to_kp,type="fixed"):
         self.name = name
         self.from_kp = from_kp
         self.to_kp = to_kp
-        self.length = None
-        self.lengths = []
+        self.reset()
 
     def reset(self):
         self.lengths = []
         self.length = None
+        self.n, self.mean, self.m2 = 0, 0.0, 0.0
 
     def append(self,l):
-        self.lengths.append(l) 
+        self.lengths = [l]
+        if not np.isfinite(l):
+            return
+        self.n += 1
+        delta = l - self.mean
+        self.mean += delta / self.n
+        self.m2 += delta * (l - self.mean)
         # At least 5 samples with a variance less than 5 cm
-        if self.length or ( len(self.lengths) > 5 and np.std(np.array(self.lengths), axis=0) < 0.05 ):
-            self.length = np.mean(np.array(self.lengths), axis=0)
+        if self.length or ( self.n > 5 and np.sqrt(max(self.m2, 0.0) / self.n) < 0.05 ):
+            self.length = self.mean
 
 class DAG():
     num_dimension: int
